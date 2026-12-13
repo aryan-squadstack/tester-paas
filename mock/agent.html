@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MOCK agent page (local test double)</title>
+<!-- A stand-in for the platform's agent page, for trying the tester without the real platform.
+     It copies only the parts the tester touches: "Test via Chat" / "Test via Audio" buttons,
+     the chat panel, and the "Test Voice Call" modal with Conversation ID and End Call. -->
+<style>
+  body { font: 14px -apple-system, sans-serif; margin: 0; display: flex; height: 100vh; background: #fafafa; }
+  .main { flex: 1; padding: 24px; } .side { width: 230px; border-left: 1px solid #ddd; padding: 16px; background: #fff; }
+  .side button { display: block; width: 100%; text-align: left; padding: 6px 8px; margin: 2px 0; border: 0; background: none; cursor: pointer; }
+  .side button:hover { background: #f2f2f2; }
+  #chat { position: fixed; right: 240px; top: 0; bottom: 0; width: 380px; background: #fff; border-left: 1px solid #ddd; display: none; flex-direction: column; }
+  #chat header { padding: 12px; border-bottom: 1px solid #eee; font-weight: 600; }
+  #msgs { flex: 1; overflow: auto; padding: 12px; }
+  .b { background: #f0f0f0; padding: 8px 10px; border-radius: 10px; margin: 6px 0; max-width: 80%; }
+  .u { background: #dbe7ff; margin-left: auto; }
+  .t { font-size: 10px; color: #999; }
+  #chat form { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #eee; }
+  #chat textarea { flex: 1; height: 40px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.4); display: none; align-items: center; justify-content: center; }
+  #modal .box { background: #fff; padding: 24px; border-radius: 12px; width: 360px; text-align: center; }
+</style>
+</head>
+<body>
+<div class="main">
+  <h2>MOCK · Housing Seller Buddy Bot (Neha)</h2>
+  <p>This page is a local mock served by the tester. The real one lives on ai-platform.squadstack.ai.</p>
+  <p id="stats"></p>
+</div>
+<div class="side">
+  <button type="button"><span>View Live URL</span></button>
+  <button type="button"><span>Call History</span></button>
+  <button type="button" id="audioBtn"><span>Test via Audio</span></button>
+  <button type="button" id="chatBtn"><span>Test via Chat</span></button>
+</div>
+
+<div id="chat">
+  <header>Chat with Voice Agent</header>
+  <div id="msgs"></div>
+  <form id="f"><textarea placeholder="Type a message..."></textarea><button type="submit">➤</button></form>
+</div>
+
+<div id="modal"><div class="box">
+  <h3>Test Voice Call</h3>
+  <p id="callState">Connecting…</p>
+  <p id="timer">00:00</p>
+  <p style="font-size:12px;color:#888">Max call duration 15 mins</p>
+  <label style="font-size:12px">Conversation ID <input id="convId" readonly style="width:100%"></label>
+  <p><button type="button" id="endBtn">End Call</button></p>
+</div></div>
+
+<script>
+// ---------- scripted bot
+const LINES = [
+  "Hello!,,,क्या मेरी बात आर्यन ji से हो रही है?",
+  "जी, मैं Neha बोल रही हूँ Housing से। क्या आप अपनी property बेचना चाहते हैं?",
+  "अच्छा, आपकी property किस शहर में है?",
+  "धन्यवाद! हमारी team आपको जल्दी call करेगी। आपका दिन शुभ हो।",
+];
+const BUSY = "कोई बात नहीं, मैं आपको बाद में call करती हूँ। धन्यवाद।";
+let turn = 0;
+function nextLine(userText) {
+  if (/busy|baad mein|later/i.test(userText || '')) { turn = LINES.length; return BUSY; }
+  turn = Math.min(turn + 1, LINES.length - 1);
+  return LINES[turn];
+}
+
+// ---------- chat
+const msgs = document.getElementById('msgs');
+function bubble(cls, text) {
+  const d = document.createElement('div'); d.className = 'b ' + cls;
+  d.innerHTML = '<div class="txt"></div><div class="t">' + new Date().toTimeString().slice(0, 5) + '</div>';
+  d.querySelector('.txt').textContent = text; msgs.appendChild(d); msgs.scrollTop = 1e9; return d.querySelector('.txt');
+}
+function botSays(text) {
+  const typing = bubble('', 'Typing...');
+  setTimeout(() => {  // then stream the reply a few characters at a time
+    typing.textContent = ''; let i = 0;
+    const h = setInterval(() => { i += 4; typing.textContent = text.slice(0, i); if (i >= text.length) clearInterval(h); }, 60);
+  }, 900);
+}
+document.getElementById('chatBtn').onclick = () => {
+  document.getElementById('chat').style.display = 'flex'; msgs.innerHTML = ''; turn = 0;
+  setTimeout(() => botSays(LINES[0]), 1200);
+};
+const ta = document.querySelector('#chat textarea');
+function send() { const v = ta.value.trim(); if (!v) return; ta.value = ''; bubble('u', v); botSays(nextLine(v)); }
+document.getElementById('f').onsubmit = (e) => { e.preventDefault(); send(); };
+ta.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+
+// ---------- voice call: bot audio via Web Audio, listens to the mic for caller speech
+let ctx, mic, an, callOn = false, heard = 0, t0, tick;
+window.__mock = { heard: () => heard, spoken: [] };
+async function speak(text) {
+  window.__mock.spoken.push(text);
+  const r = await fetch('/mock/tts?text=' + encodeURIComponent(text.replace(/,,,/g, ' ')));
+  const buf = await ctx.decodeAudioData(await r.arrayBuffer());
+  await new Promise(res => { const s = ctx.createBufferSource(); s.buffer = buf; s.connect(ctx.destination); s.onended = res; s.start(); });
+}
+function waitForCaller() {  // caller speech, then 1 s of silence
+  return new Promise(res => {
+    const b = new Float32Array(1024); let spoke = 0, quietSince = 0;
+    const h = setInterval(() => {
+      if (!callOn) { clearInterval(h); return res(); }
+      an.getFloatTimeDomainData(b); let s = 0; for (const x of b) s += x * x; const rms = Math.sqrt(s / b.length);
+      const now = Date.now();
+      if (rms > 0.01) { spoke = spoke || now; quietSince = 0; }
+      else if (spoke) { quietSince = quietSince || now; if (now - quietSince > 1000) { clearInterval(h); heard++; res(); } }
+    }, 50);
+  });
+}
+document.getElementById('audioBtn').onclick = async () => {
+  document.getElementById('modal').style.display = 'flex';
+  document.getElementById('convId').value = crypto.randomUUID();
+  ctx = new AudioContext();
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  mic = ctx.createMediaStreamSource(stream); an = ctx.createAnalyser(); an.fftSize = 1024; mic.connect(an);
+  callOn = true; turn = 0; t0 = Date.now();
+  document.getElementById('callState').textContent = 'Call Connected';
+  tick = setInterval(() => { const s = Math.floor((Date.now() - t0) / 1000); document.getElementById('timer').textContent = String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); }, 500);
+  await new Promise(r => setTimeout(r, 800));
+  await speak(LINES[0]);
+  while (callOn && turn < LINES.length - 1) {
+    await waitForCaller(); if (!callOn) break;
+    await new Promise(r => setTimeout(r, 700));
+    await speak(nextLine(''));
+  }
+  if (callOn) setTimeout(endCall, 1500);  // bot hangs up after its closing line
+};
+function endCall() {
+  callOn = false; clearInterval(tick);
+  document.getElementById('endBtn').style.display = 'none';
+  document.getElementById('callState').textContent = 'Call Ended';
+  setTimeout(() => { document.getElementById('modal').style.display = 'none'; document.getElementById('endBtn').style.display = ''; }, 1500);
+}
+document.getElementById('endBtn').onclick = endCall;
+</script>
+</body>
+</html>

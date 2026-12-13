@@ -1,0 +1,5 @@
+playwright>=1.45
+rapidfuzz>=3.0
+certifi  # HTTPS certificates for Gemini / ElevenLabs (python.org Python on macOS has none)
+# Optional, for local speech-to-text instead of Gemini:
+# faster-whisper>=1.0

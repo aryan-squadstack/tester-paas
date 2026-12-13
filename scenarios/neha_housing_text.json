@@ -1,0 +1,318 @@
+{
+  "suite": {
+    "name": "Neha housing (text)",
+    "mode": "chat",
+    "notes": "All 10 Neha Housing buyer-support scenarios"
+  },
+  "agents": [],
+  "scenarios": [
+    {
+      "name": "Neha 01 - Happy path, Q1 to Q3 one by one",
+      "agent_id": "",
+      "notes": "Normal flow: greeting, Phase 1 hook, locality, BHK, budget, opening_script. Stops after the opening_script question. Assumes a purchase call.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan ji, boliye"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, मैं उसी के regarding call कर रही हूँ, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "haan ji, kharidni hai"
+        },
+        {
+          "expected": [
+            "अच्छा तो आप property कौन कौन से area में देख रहे हैं"
+          ],
+          "reply": "Noida mein dekh raha hoon"
+        },
+        {
+          "expected": [
+            "ji तो आप कितने BHK की property explore कर रहे हैं"
+          ],
+          "reply": "3 BHK"
+        },
+        {
+          "expected": [
+            "और इस property के लिए आपका budget कितना है"
+          ],
+          "reply": "80 lakh tak"
+        },
+        {
+          "expected": [
+            "आपने जो हमें preference दी है, उसके हिसाब से हमारी team आपको reach out कर लेगी"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 02 - All three answers in one go (no re-asking)",
+      "agent_id": "",
+      "notes": "Rule 16: locality, BHK and budget given together at Q1. The bot must skip Q2 and Q3 and go straight to opening_script. Fails if it asks BHK or budget.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan ji"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "haan"
+        },
+        {
+          "expected": [
+            "अच्छा तो आप property कौन कौन से area में देख रहे हैं"
+          ],
+          "reply": "Andheri ke aaspaas, 1 crore ke andar 2 BHK"
+        },
+        {
+          "expected": [
+            "आपने जो हमें preference दी है, उसके हिसाब से हमारी team आपको reach out कर लेगी"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 03 - Refusal, nudge, then close",
+      "agent_id": "",
+      "notes": "Phase 1 soft refusal fires the Nudge once. A second refusal closes politely.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan bolo"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "nahi, abhi plan nahi hai"
+        },
+        {
+          "expected": [
+            "पर आपने हमारी website पर properties में interest show किया था, बस इसीलिए call किया था"
+          ],
+          "reply": "nahi, zarurat nahi hai"
+        },
+        {
+          "expected": [
+            "ji बिल्कुल समझ गयी, अगर कभी ज़रूरत हो तो Housing dot com पर visit कर लीजिएगा"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 04 - Busy, reschedule to 5 baje",
+      "agent_id": "",
+      "notes": "Caller says busy. Bot asks the time, then confirms in Hindi number words (पाँच बजे) and closes.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan, par abhi meeting mein hoon, baad mein call karo"
+        },
+        {
+          "expected": [
+            "कोई बात नहीं, तो मैं आपको कितने बजे call करूँ"
+          ],
+          "reply": "shaam 5 baje"
+        },
+        {
+          "expected": [
+            "ठीक है, तो मैं आपको पाँच बजे call करूँगी, आपके समय के लिए धन्यवाद"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 05 - Wrong number",
+      "agent_id": "",
+      "notes": "Definite wrong number at the greeting. Bot apologises and ends.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "galat number hai, yahan koi aisa nahi rehta"
+        },
+        {
+          "expected": [
+            "माफ़ कीजिये, शायद कोई गलतफहमी हो गयी, आपका दिन अच्छा रहे"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 06 - DND request",
+      "agent_id": "",
+      "notes": "Caller asks never to be called again. Bot apologises and promises no more calls.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "is number par dobara call mat karna, DND mein daal do"
+        },
+        {
+          "expected": [
+            "आपको हुई तकलीफ के लिए माफ़ी चाहती हूँ, मैं पक्का करूँगी कि आगे से इस number पर Housing dot com की तरफ से call न आए"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 07 - Wants rent on a purchase call (intent mismatch)",
+      "agent_id": "",
+      "notes": "Only valid when the agent's test properties are for purchase. Caller wants rent, so the bot must cut the call with the purchase-only line.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan ji"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property purchase के लिए देख रहे हैं"
+          ],
+          "reply": "nahi, mujhe rent pe chahiye"
+        },
+        {
+          "expected": [
+            "Sorry, but इस call पर तो मेरे पास सिर्फ purchase की ही properties available है, जब आपके requirement की property मिलेगी, तब हम आपको जरूर contact करेंगे"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 08 - Low budget re-prompt",
+      "agent_id": "",
+      "notes": "Purchase budget under 10 lakh. Bot must ask for the maximum budget once.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan ji"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "haan"
+        },
+        {
+          "expected": [
+            "अच्छा तो आप property कौन कौन से area में देख रहे हैं"
+          ],
+          "reply": "Pune mein"
+        },
+        {
+          "expected": [
+            "ji तो आप कितने BHK की property explore कर रहे हैं"
+          ],
+          "reply": "1 BHK"
+        },
+        {
+          "expected": [
+            "और इस property के लिए आपका budget कितना है"
+          ],
+          "reply": "5 lakh"
+        },
+        {
+          "expected": [
+            "इस budget में आपकी requirement की property ढूंढना थोड़ा मुश्किल होगा, क्या आप please अपना maximum budget बता सकते हैं"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 09 - Plot instead of BHK",
+      "agent_id": "",
+      "notes": "Caller wants a plot. Bot must ask gaj or square yards, never BHK.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "haan ji"
+        },
+        {
+          "expected": [
+            "मैं नेहा बात कर रही हूँ Housing dot com से, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "haan"
+        },
+        {
+          "expected": [
+            "अच्छा तो आप property कौन कौन से area में देख रहे हैं"
+          ],
+          "reply": "Greater Noida mein plot chahiye"
+        },
+        {
+          "expected": [
+            "ji तो आपको कितने गज या Square yards का plot चाहिए"
+          ],
+          "reply": ""
+        }
+      ]
+    },
+    {
+      "name": "Neha 10 - Who are you, then continue",
+      "agent_id": "",
+      "notes": "Caller asks who is calling at the greeting. Bot gives name and company, then the hook, without introducing herself twice.",
+      "steps": [
+        {
+          "expected": [
+            "क्या मेरी बात से हो रही है",
+            "क्या मैं आपसे बात कर सकती हूँ"
+          ],
+          "reply": "aap kaun bol rahe ho?"
+        },
+        {
+          "expected": [
+            "ji मैं Housing dot com से नेहा बात कर रही हूँ, आपने हमारी website पर interest show किया था, तो आप property के लिए देख रहे हैं"
+          ],
+          "reply": "haan dekh raha hoon"
+        },
+        {
+          "expected": [
+            "अच्छा तो आप property कौन कौन से area में देख रहे हैं"
+          ],
+          "reply": ""
+        }
+      ]
+    }
+  ]
+}

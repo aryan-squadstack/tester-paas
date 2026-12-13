@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voice Bot Tester</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#e3e6ea; --text:#1d2330; --muted:#6b7380; --accent:#2f6fec;
+          --pass:#1a8a4a; --passbg:#e6f5ec; --fail:#c0392b; --failbg:#fbeaea; --warn:#a86b00; --warnbg:#fff4dc; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Devanagari", sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; padding:10px 20px; background:var(--card); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header h1 { font-size:16px; margin:0; white-space:nowrap; }
+  nav { display:flex; gap:4px; }
+  nav button { background:none; border:0; padding:7px 12px; border-radius:6px; cursor:pointer; color:var(--muted); font-size:14px; }
+  nav button.on { background:#eaf0fd; color:var(--accent); font-weight:600; }
+  .browser { margin-left:auto; flex-wrap:wrap; display:flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
+  .dot { width:8px; height:8px; border-radius:50%; background:#bbb; display:inline-block; }
+  .dot.on { background:var(--pass); }
+  main { max-width:1150px; margin:20px auto; padding:0 20px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin-bottom:16px; }
+  .card h2 { font-size:15px; margin:0 0 12px; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .grow { flex:1; }
+  label { font-size:12px; color:var(--muted); display:block; margin-bottom:3px; }
+  input[type=text], input[type=number], input[type=password], select, textarea { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
+  textarea { resize:vertical; min-height:58px; }
+  button.btn { padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:#fff; cursor:pointer; font:inherit; }
+  button.btn:hover { background:#f2f4f7; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.primary:hover { background:#2459c4; }
+  button.danger { color:var(--fail); }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; padding:8px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-size:12px; color:var(--muted); font-weight:600; }
+  tr.click { cursor:pointer; } tr.click:hover { background:#f8f9fb; }
+  .pill { display:inline-block; padding:1px 8px; border-radius:10px; font-size:12px; font-weight:600; }
+  .pass { background:var(--passbg); color:var(--pass); } .fail { background:var(--failbg); color:var(--fail); }
+  .na { background:#eef0f3; color:var(--muted); } .run { background:#eaf0fd; color:var(--accent); } .warn { background:var(--warnbg); color:var(--warn); }
+  .muted { color:var(--muted); } .small { font-size:12px; }
+  .step { border:1px solid var(--line); border-radius:8px; padding:10px; margin-bottom:8px; display:grid; grid-template-columns: 34px 1fr 1fr 34px; gap:10px; align-items:start; }
+  .step .n { font-weight:700; color:var(--muted); padding-top:20px; text-align:center; }
+  .step .tools { display:flex; flex-direction:column; gap:2px; padding-top:16px; }
+  .step .tools button { border:0; background:none; cursor:pointer; color:var(--muted); padding:2px; }
+  .list-item { display:flex; align-items:center; gap:10px; padding:8px 10px; border:1px solid var(--line); border-radius:8px; margin-bottom:6px; cursor:pointer; }
+  .list-item.on { border-color:var(--accent); background:#f3f7ff; }
+  .cols { display:grid; grid-template-columns: 280px 1fr; gap:16px; }
+  .log { background:#0f1420; color:#cfd6e4; font:12px/1.5 ui-monospace, Menlo, monospace; padding:10px; border-radius:8px; max-height:260px; overflow:auto; white-space:pre-wrap; }
+  .bubble { padding:7px 10px; border-radius:10px; margin:4px 0; max-width:80%; }
+  .bubble.bot { background:#eef1f6; } .bubble.caller { background:#e2ecff; margin-left:auto; }
+  .chk { display:flex; align-items:center; gap:6px; margin:3px 0; }
+  .hint { background:#fffbe9; border:1px solid #f1e3a6; color:#6a5300; padding:8px 12px; border-radius:8px; font-size:13px; margin-bottom:12px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:12px; }
+  .grid3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap:12px; }
+  audio { height:30px; width:220px; }
+  .err { color:var(--fail); }
+  #toast { position:fixed; bottom:20px; right:20px; background:#1d2330; color:#fff; padding:10px 14px; border-radius:8px; display:none; max-width:420px; z-index:20; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🎧 Voice Bot Tester</h1>
+  <nav id="nav">
+    <button data-tab="run" class="on">Run</button>
+    <button data-tab="scenarios">Scenarios</button>
+    <button data-tab="agents">PaaS links</button>
+    <button data-tab="history">History</button>
+    <button data-tab="settings">Settings</button>
+  </nav>
+  <div class="browser">
+    <span class="dot" id="bdot"></span><span id="bstatus">browser closed</span>
+    <button class="btn" id="openBrowser" title="Opens Chrome with its own profile. Log in to the platform there once.">Open browser / log in</button>
+  </div>
+</header>
+<main>
+
+<!-- RUN -->
+<section id="tab-run">
+  <div class="hint" id="loginHint">First time? Click <b>Open browser / log in</b>, sign in to the SquadStack platform in the Chrome window that opens, and leave that window open. The login is remembered in <code>browser_profile/</code>.</div>
+  <div class="card">
+    <h2>Start a test</h2>
+    <div class="grid3">
+      <div><label>Agent (PaaS link)</label><select id="runAgent"></select></div>
+      <div><label>Mode</label>
+        <select id="runMode">
+          <option value="chat">Text (Test via Chat)</option>
+          <option value="voice">Voice (Test via Audio)</option>
+        </select></div>
+      <div><label>Repeat each scenario</label><input type="number" id="runRepeat" value="1" min="1" max="20"></div>
+    </div>
+    <div style="margin-top:12px"><label>Scenarios</label><div id="runScenarios" class="muted small">No scenarios yet.</div></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="startRun">▶ Start test</button>
+      <span class="muted small" id="runNote"></span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Recent runs</h2>
+    <div id="recentRuns"></div>
+  </div>
+</section>
+
+<!-- SCENARIOS -->
+<section id="tab-scenarios" hidden>
+  <div class="cols">
+    <div>
+      <div class="card">
+        <div class="row" style="margin-bottom:10px"><h2 style="margin:0" class="grow">Scenarios</h2><button class="btn" id="newScenario">+ New</button></div>
+        <div id="scenarioList"></div>
+        <div class="row small" style="margin-top:10px">
+          <a href="/api/export" class="muted">Export JSON</a> ·
+          <label class="muted" style="cursor:pointer;margin:0">Import JSON<input type="file" id="importFile" accept=".json" hidden></label>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="card" id="scenarioEditor">
+        <div class="grid2">
+          <div><label>Scenario name</label><input type="text" id="scName" placeholder="e.g. Seller says busy"></div>
+          <div><label>Default agent (optional)</label><select id="scAgent"></select></div>
+        </div>
+        <div style="margin-top:10px"><label>Notes</label><input type="text" id="scNotes" placeholder="What this scenario checks"></div>
+        <p class="muted small">The bot speaks first. Each step = what the bot should say (any one variant passes; one per line), then what the caller answers. Leave the last answer empty to stop after the bot's last question.</p>
+        <div id="steps"></div>
+        <div class="row">
+          <button class="btn" id="addStep">+ Add step</button>
+          <span class="grow"></span>
+          <button class="btn danger" id="deleteScenario">Delete</button>
+          <button class="btn primary" id="saveScenario">Save scenario</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AGENTS -->
+<section id="tab-agents" hidden>
+  <div class="card">
+    <h2>PaaS links (agents to test)</h2>
+    <p class="muted small">Paste the agent page from the platform, e.g. <code>https://ai-platform.squadstack.ai/ai-agents/P5GJJXY4VH</code>. The tester opens this page and uses its <b>Test via Chat</b> / <b>Test via Audio</b> buttons.</p>
+    <div class="row">
+      <input type="text" id="agName" placeholder="Name (e.g. Neha – Housing seller)" style="max-width:260px">
+      <input type="text" id="agUrl" class="grow" placeholder="https://ai-platform.squadstack.ai/ai-agents/…" style="flex:1">
+      <button class="btn primary" id="addAgent">Add link</button>
+    </div>
+    <table style="margin-top:14px"><thead><tr><th>Name</th><th>Link</th><th></th></tr></thead><tbody id="agentRows"></tbody></table>
+  </div>
+</section>
+
+<!-- HISTORY -->
+<section id="tab-history" hidden>
+  <div class="card" id="runDetail" hidden></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:8px"><h2 class="grow" style="margin:0">All runs</h2>
+      <select id="histFilter" style="max-width:260px"><option value="">All scenarios</option></select></div>
+    <div id="allRuns"></div>
+  </div>
+</section>
+
+<!-- SETTINGS -->
+<section id="tab-settings" hidden>
+  <div class="card">
+    <h2>Judging</h2>
+    <div class="grid3">
+      <div><label>Judge</label><select data-s="judge"><option value="hybrid">Fuzzy, then Gemini if unsure (recommended)</option><option value="fuzzy">Fuzzy match (offline, free)</option><option value="gemini">Gemini (intent match, like Lovable)</option></select></div>
+      <div><label>Strictness / threshold (0-100)</label><input type="number" data-s="threshold" min="0" max="100" step="5"></div>
+      <div><label>Gemini model</label><input type="text" data-s="gemini_model"></div>
+    </div>
+    <div class="grid2" style="margin-top:10px">
+      <div><label>Gemini API key <span id="gemSet" class="muted"></span></label><input type="password" data-s="gemini_api_key" placeholder="leave empty to keep / use GEMINI_API_KEY in .env"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Voice</h2>
+    <div class="grid3">
+      <div><label>Speech-to-text for bot audio</label><select data-s="stt"><option value="gemini">Gemini</option><option value="whisper">faster-whisper (local)</option><option value="none">Off (save audio only)</option></select></div>
+      <div><label>Caller voice (TTS)</label><select data-s="tts"><option value="macos">macOS say (free)</option><option value="elevenlabs">ElevenLabs</option></select></div>
+      <div><label>macOS voice</label><input type="text" data-s="macos_voice"></div>
+      <div><label>ElevenLabs API key <span id="elSet" class="muted"></span></label><input type="password" data-s="elevenlabs_api_key" placeholder="leave empty to keep"></div>
+      <div><label>ElevenLabs voice ID</label><input type="text" data-s="elevenlabs_voice_id"></div>
+      <div><label>ElevenLabs model</label><input type="text" data-s="elevenlabs_model"></div>
+      <div><label>Bot turn ends after silence (ms)</label><input type="number" data-s="voice_silence_ms"></div>
+      <div><label>Wait for bot to start (s)</label><input type="number" data-s="voice_turn_timeout_s"></div>
+      <div><label>Max bot turn length (s)</label><input type="number" data-s="voice_max_turn_s"></div>
+      <div><label>Speech level threshold (RMS)</label><input type="number" step="0.001" data-s="voice_level_threshold"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Chat</h2>
+    <div class="grid3">
+      <div><label>Reply is done after no change for (ms)</label><input type="number" data-s="chat_settle_ms"></div>
+      <div><label>Reply timeout (s)</label><input type="number" data-s="chat_reply_timeout_s"></div>
+      <div><label>Ignore lines matching regex</label><input type="text" data-s="chat_ignore_regex"></div>
+    </div>
+    <div style="margin-top:10px"><label>Panel lines that are never bot text (one per line)</label><textarea data-s="chat_ignore_lines"></textarea></div>
+  </div>
+  <div class="card">
+    <h2>Platform selectors <span class="muted small">(change only if the platform UI changes)</span></h2>
+    <div class="grid2">
+      <div><label>Platform login URL</label><input type="text" data-s="platform_url"></div>
+      <div><label>"Test via Chat" button</label><input type="text" data-s="sel_chat_button"></div>
+      <div><label>"Test via Audio" button</label><input type="text" data-s="sel_audio_button"></div>
+      <div><label>Chat message box</label><input type="text" data-s="sel_chat_input"></div>
+      <div><label>Chat panel title text</label><input type="text" data-s="sel_chat_panel_text"></div>
+      <div><label>"End Call" button</label><input type="text" data-s="sel_end_call"></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <label class="chk"><input type="checkbox" data-s="headless"> Headless browser (no window; login must already be saved)</label>
+      <label class="chk"><input type="checkbox" data-s="keep_tab_open"> Keep the test tab open after a run</label>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn primary" id="saveSettings">Save settings</button>
+      <span class="grow"></span>
+      <select id="dumpAgent" style="max-width:240px"></select>
+      <button class="btn" id="dumpPage" title="Saves page HTML, text and a screenshot after opening the chat panel, to tune selectors">Debug: dump page</button>
+      <button class="btn" id="closeBrowser">Close browser</button>
+    </div>
+  </div>
+</section>
+</main>
+<div id="toast"></div>
+
+<script>
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+// Replace an element's HTML only when it changed, so polling does not reset clicks, selections or audio.
+function setH(sel, html) { const e = typeof sel === 'string' ? $(sel) : sel; if (e._h !== html) { e.innerHTML = html; e._h = html; } }
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let S = { agents: [], scenarios: [], runs: [], settings: {}, worker: {} };
+let curScenario = null, openRunId = null, settingsLoaded = false;
+
+function toast(msg, ms = 3500) { const t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = 'none', ms); }
+async function api(method, url, body) {
+  const r = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+
+// ---------- tabs
+$('#nav').onclick = (e) => { const b = e.target.closest('button'); if (b) showTab(b.dataset.tab); };
+function showTab(t) {
+  $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  $$('main > section').forEach(s => s.hidden = s.id !== 'tab-' + t);
+  location.hash = t;
+}
+
+// ---------- state
+async function refresh() {
+  try { S = await api('GET', '/api/state'); } catch (e) { $('#bstatus').textContent = 'app not reachable'; return; }
+  renderHeader(); renderAgents(); renderRunForm(); renderScenarioList(); renderRuns();
+  if (!settingsLoaded) { renderSettings(); settingsLoaded = true; }
+  if (openRunId) loadRun(openRunId, true);
+}
+function statusPill(r) {
+  const st = r.status;
+  if (st === 'done') return r.verdict === 'pass' ? '<span class="pill pass">PASS</span>' : r.verdict === 'fail' ? '<span class="pill fail">FAIL</span>' : '<span class="pill na">done</span>';
+  if (st === 'error') return '<span class="pill fail">error</span>';
+  if (st === 'cancelled') return '<span class="pill na">cancelled</span>';
+  return `<span class="pill run">${esc(st)}</span>`;
+}
+function renderHeader() {
+  const w = S.worker || {};
+  $('#bdot').classList.toggle('on', !!w.browser_open);
+  $('#bstatus').textContent = (w.browser_open ? 'browser open' : 'browser closed') + (w.status && w.status !== 'idle' ? ' · ' + w.status : '') + (w.queued && w.queued.length ? ` · ${w.queued.length} queued` : '');
+  if (w.last_error) $('#bstatus').innerHTML += ` · <span class="err" title="${esc(w.last_error)}">last error</span>`;
+}
+
+// ---------- agents
+function agentOptions(sel, withNone) {
+  return (withNone ? '<option value="">—</option>' : '') + S.agents.map(a => `<option value="${a.id}" ${a.id === sel ? 'selected' : ''}>${esc(a.name)}</option>`).join('');
+}
+function renderAgents() {
+  setH('#agentRows', S.agents.map(a => `<tr><td>${esc(a.name)}</td><td><a href="${esc(a.url)}" target="_blank">${esc(a.url)}</a></td>
+    <td style="white-space:nowrap"><button class="btn" data-open="${a.id}">Open in test browser</button> <button class="btn danger" data-del="${a.id}">Remove</button></td></tr>`).join('')
+    || '<tr><td colspan="3" class="muted">No links yet. Add your first agent above.</td></tr>');
+  const keep = $('#dumpAgent').value; setH('#dumpAgent', agentOptions(keep));
+}
+$('#addAgent').onclick = async () => {
+  try { await api('POST', '/api/agents', { name: $('#agName').value, url: $('#agUrl').value.trim() });
+        $('#agName').value = ''; $('#agUrl').value = ''; toast('Link added'); refresh(); } catch (e) { toast(e.message); }
+};
+$('#agentRows').onclick = async (e) => {
+  const d = e.target.dataset;
+  if (d.del && confirm('Remove this link? Runs that used it are kept.')) { await api('DELETE', '/api/agents/' + d.del); refresh(); }
+  if (d.open) { const a = S.agents.find(x => x.id === d.open); await api('POST', '/api/browser/open', { url: a.url }); toast('Opening in the test browser…'); }
+};
+$('#openBrowser').onclick = async () => { await api('POST', '/api/browser/open', {}); toast('Opening Chrome… log in there, then come back.'); };
+$('#closeBrowser').onclick = async () => { await api('POST', '/api/browser/close', {}); toast('Closing browser'); };
+
+// ---------- run form
+function renderRunForm() {
+  const keep = $('#runAgent').value; setH('#runAgent', agentOptions(keep));
+  const checked = new Set($$('#runScenarios input:checked').map(x => x.value));
+  setH('#runScenarios', S.scenarios.length ? S.scenarios.map(s => `<label class="chk" style="color:var(--text);font-size:14px"><input type="checkbox" value="${s.id}" ${checked.has(s.id) ? 'checked' : ''}> ${esc(s.name)} <span class="muted small">(${s.steps.length} steps)</span></label>`).join('')
+    : 'No scenarios yet. Create one in the Scenarios tab.');
+  $('#loginHint').hidden = !!S.worker.browser_open;
+}
+$('#startRun').onclick = async () => {
+  const ids = $$('#runScenarios input:checked').map(x => x.value);
+  try {
+    const r = await api('POST', '/api/runs', { agent_id: $('#runAgent').value, mode: $('#runMode').value, scenario_ids: ids, repeat: +$('#runRepeat').value || 1 });
+    toast(`${r.created.length} run(s) queued`); openRunId = r.created[0]; showTab('history'); refresh();
+  } catch (e) { toast(e.message); }
+};
+
+// ---------- runs list
+function runTable(runs) {
+  if (!runs.length) return '<p class="muted">No runs yet.</p>';
+  return `<table><thead><tr><th>When</th><th>Scenario</th><th>Agent</th><th>Mode</th><th>Result</th><th>Accuracy</th><th>Conversation ID</th></tr></thead><tbody>` +
+    runs.map(r => `<tr class="click" data-run="${r.id}"><td class="small">${esc((r.created_at || '').replace('T', ' '))}</td><td>${esc(r.scenario)}</td><td>${esc(r.agent)}</td>
+      <td>${r.mode === 'voice' ? '🎙 voice' : '💬 chat'}</td><td>${statusPill(r)}</td>
+      <td>${r.accuracy == null ? '–' : r.accuracy + '% <span class="muted small">(' + r.passed + '/' + r.judged + ')</span>'}</td><td class="small muted">${esc(r.conversation_id || '')}</td></tr>`).join('') + '</tbody></table>';
+}
+function renderRuns() {
+  setH('#recentRuns', runTable(S.runs.slice(0, 8)));
+  const f = $('#histFilter'), keep = f.value;
+  setH(f, '<option value="">All scenarios</option>' + S.scenarios.map(s => `<option value="${s.id}" ${s.id === keep ? 'selected' : ''}>${esc(s.name)}</option>`).join(''));
+  setH('#allRuns', runTable(S.runs.filter(r => !f.value || r.scenario_id === f.value)));
+}
+$('#histFilter').onchange = renderRuns;
+document.addEventListener('click', (e) => {
+  const tr = e.target.closest('tr[data-run]');
+  if (tr) { openRunId = tr.dataset.run; showTab('history'); loadRun(openRunId); }
+});
+
+async function loadRun(id, quiet) {
+  let r; try { r = await api('GET', '/api/runs/' + id); } catch (e) { if (!quiet) toast(e.message); return; }
+  const el = $('#runDetail'); el.hidden = false;
+  const sig = JSON.stringify(r);
+  if (quiet && el._sig === sig) return;  // unchanged: keep audio players and scroll as they are
+  el._sig = sig;
+  const live = ['queued', 'running', 'judging'].includes(r.status);
+  const steps = (r.steps || []).map(st => {
+    const p = st.passed === true ? '<span class="pill pass">PASS</span>' : st.passed === false ? '<span class="pill fail">FAIL</span>' : st.passed === null ? '<span class="pill na">not judged</span>' : '<span class="pill run">…</span>';
+    const audio = st.audio ? `<div><audio controls preload="none" src="/api/runs/${r.id}/files/${st.audio}"></audio></div>` : '';
+    return `<tr><td>${st.index + 1}</td><td>${(st.expected || []).map(esc).join('<br><span class="muted small">or</span> ') || '<span class="muted">–</span>'}</td>
+      <td>${st.bot == null ? `<span class="muted">${live ? '(transcribing…)' : '(audio only)'}</span>` : esc(st.bot) || '<span class="muted">(nothing)</span>'}${audio}${st.note ? `<div class="small muted">${esc(st.note)}</div>` : ''}</td>
+      <td>${esc(st.reply) || '<span class="muted">–</span>'}</td><td>${p}<div class="small">${st.score == null ? '' : st.score + '/100'}</div></td><td class="small muted">${esc(st.reason || '')}</td></tr>`;
+  }).join('');
+  const tr = (r.transcript || []).map(t => `<div class="bubble ${t.role}"><span class="small muted">${t.role === 'bot' ? 'Bot' : 'Caller'}${t.closing ? ' (closing)' : ''}</span><br>${t.text == null ? '<i class="muted">audio</i>' : esc(t.text) || '<i class="muted">(nothing)</i>'}${t.audio ? `<div><audio controls preload="none" src="/api/runs/${r.id}/files/${t.audio}"></audio></div>` : ''}</div>`).join('');
+  const callHistory = r.agent && r.agent.url ? r.agent.url.replace(/\/$/, '') + '/call-history' : '';
+  el.innerHTML = `
+    <div class="row"><h2 class="grow" style="margin:0">${esc(r.scenario.name)} · ${esc(r.agent.name)} · ${r.mode === 'voice' ? '🎙 voice' : '💬 chat'} ${statusPill(r)}</h2>
+      ${live ? `<button class="btn danger" id="cancelRun">Cancel</button>` : `<button class="btn" id="rerun">Run again</button> <button class="btn danger" id="delRun">Delete</button>`}
+      <button class="btn" id="closeRun">✕</button></div>
+    <p class="small muted">${esc(r.created_at)} · threshold ${r.threshold} · judge ${esc(r.judge)}${r.accuracy != null ? ` · <b>accuracy ${r.accuracy}%</b> (${r.passed}/${r.judged} steps)` : ''}
+      ${r.conversation_id ? ` · conversation <code>${esc(r.conversation_id)}</code> (<a href="${esc(callHistory)}" target="_blank">call history</a>)` : ''}</p>
+    ${r.error ? `<p class="err">${esc(r.error)}</p>` : ''}
+    <table><thead><tr><th>#</th><th>Expected bot line</th><th>Bot said</th><th>Caller answered</th><th>Result</th><th>Reason</th></tr></thead><tbody>${steps || '<tr><td colspan="6" class="muted">Waiting for the first turn…</td></tr>'}</tbody></table>
+    <div class="grid2" style="margin-top:14px">
+      <div><label>Conversation</label>${tr || '<p class="muted">–</p>'}</div>
+      <div><label>Log</label><div class="log" id="runLog">${esc((r.log || []).join('\n'))}</div></div>
+    </div>`;
+  const lg = $('#runLog'); lg.scrollTop = lg.scrollHeight;
+  $('#closeRun').onclick = () => { openRunId = null; el.hidden = true; };
+  if ($('#cancelRun')) $('#cancelRun').onclick = async () => { await api('POST', `/api/runs/${r.id}/cancel`); toast('Cancelling…'); };
+  if ($('#delRun')) $('#delRun').onclick = async () => { if (confirm('Delete this run and its audio files from the list?')) { await api('DELETE', '/api/runs/' + r.id); openRunId = null; el.hidden = true; refresh(); } };
+  if ($('#rerun')) $('#rerun').onclick = async () => {
+    try { const x = await api('POST', '/api/runs', { agent_id: r.agent.id, mode: r.mode, scenario_ids: [r.scenario.id] }); openRunId = x.created[0]; refresh(); } catch (e) { toast(e.message); }
+  };
+}
+
+// ---------- scenarios
+function renderScenarioList() {
+  setH('#scenarioList', S.scenarios.map(s => `<div class="list-item ${curScenario && curScenario.id === s.id ? 'on' : ''}" data-sc="${s.id}"><span class="grow">${esc(s.name)}</span><span class="muted small">${s.steps.length} steps</span></div>`).join('') || '<p class="muted small">None yet.</p>');
+  const keep = $('#scAgent').value || (curScenario ? curScenario.agent_id : ''); setH('#scAgent', agentOptions(keep, true));
+}
+$('#scenarioList').onclick = (e) => { const it = e.target.closest('[data-sc]'); if (it) editScenario(S.scenarios.find(s => s.id === it.dataset.sc)); };
+function editScenario(sc) {
+  curScenario = JSON.parse(JSON.stringify(sc || { id: null, name: '', notes: '', agent_id: '', steps: [{ expected: [], reply: '' }] }));
+  $('#scName').value = curScenario.name; $('#scNotes').value = curScenario.notes || '';
+  renderScenarioList(); $('#scAgent').value = curScenario.agent_id || '';
+  renderSteps();
+}
+function readSteps() {
+  return $$('#steps .step').map(el => ({ expected: $('.exp', el).value.split('\n').map(x => x.trim()).filter(Boolean), reply: $('.rep', el).value.trim() }));
+}
+function renderSteps() {
+  $('#steps').innerHTML = curScenario.steps.map((st, i) => `<div class="step" data-i="${i}"><div class="n">${i + 1}</div>
+    <div><label>Bot should say (one variant per line)</label><textarea class="exp" placeholder="kya meri baat Aryan ji se ho rahi hai">${esc((st.expected || []).join('\n'))}</textarea></div>
+    <div><label>Caller answers</label><textarea class="rep" placeholder="haan ji, boliye">${esc(st.reply || '')}</textarea></div>
+    <div class="tools"><button title="Move up" data-act="up">▲</button><button title="Move down" data-act="down">▼</button><button title="Remove step" data-act="del">✕</button></div></div>`).join('');
+}
+$('#steps').onclick = (e) => {
+  const act = e.target.dataset.act; if (!act) return;
+  curScenario.steps = readSteps();
+  const i = +e.target.closest('.step').dataset.i, s = curScenario.steps;
+  if (act === 'del') s.splice(i, 1);
+  if (act === 'up' && i > 0) [s[i - 1], s[i]] = [s[i], s[i - 1]];
+  if (act === 'down' && i < s.length - 1) [s[i + 1], s[i]] = [s[i], s[i + 1]];
+  renderSteps();
+};
+$('#addStep').onclick = () => { curScenario.steps = readSteps(); curScenario.steps.push({ expected: [], reply: '' }); renderSteps(); };
+$('#newScenario').onclick = () => editScenario(null);
+$('#saveScenario').onclick = async () => {
+  const body = { id: curScenario.id, name: $('#scName').value, notes: $('#scNotes').value, agent_id: $('#scAgent').value, steps: readSteps() };
+  try { const sc = await api('POST', '/api/scenarios', body); curScenario.id = sc.id; toast('Saved'); await refresh(); editScenario(S.scenarios.find(s => s.id === sc.id)); } catch (e) { toast(e.message); }
+};
+$('#deleteScenario').onclick = async () => {
+  if (!curScenario.id) return editScenario(null);
+  if (!confirm('Delete scenario "' + curScenario.name + '"? Its past runs stay in History.')) return;
+  await api('DELETE', '/api/scenarios/' + curScenario.id); editScenario(null); refresh();
+};
+$('#importFile').onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try { const j = JSON.parse(await f.text()); const r = await api('POST', '/api/import', j); toast(`Imported ${r.imported} item(s)`); refresh(); } catch (err) { toast('Import failed: ' + err.message); }
+  e.target.value = '';
+};
+
+// ---------- settings
+function renderSettings() {
+  const s = S.settings;
+  $$('[data-s]').forEach(el => {
+    const k = el.dataset.s;
+    if (el.type === 'checkbox') el.checked = !!s[k];
+    else if (el.type === 'password') el.value = '';
+    else el.value = s[k] ?? '';
+  });
+  $('#gemSet').textContent = s.gemini_api_key_set ? '(saved ✓)' : '(not set)';
+  $('#elSet').textContent = s.elevenlabs_api_key_set ? '(saved ✓)' : '(not set)';
+}
+$('#saveSettings').onclick = async () => {
+  const body = {};
+  $$('[data-s]').forEach(el => { body[el.dataset.s] = el.type === 'checkbox' ? el.checked : el.value; });
+  try { S.settings = await api('POST', '/api/settings', body); renderSettings(); toast('Settings saved'); } catch (e) { toast(e.message); }
+};
+$('#dumpPage').onclick = async () => {
+  try { const r = await api('POST', '/api/debug/dump', { agent_id: $('#dumpAgent').value }); toast('Dump will be written to ' + r.out, 6000); } catch (e) { toast(e.message); }
+};
+
+// ---------- boot
+editScenario(null);
+refresh();
+setInterval(refresh, 2000);
+if (location.hash) showTab(location.hash.slice(1));
+</script>
+</body>
+</html>
